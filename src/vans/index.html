@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <style>
+      .konvajs-content { border: 1px solid black; }
+
+      .button {
+        border-color: black;
+        border-width: 2px;
+        color: brown;
+        padding: 5px;
+        display: inline-block;
+        font-size: 16px;
+        margin-top: 2px;
+        margin-bottom: 2px;
+        margin-left: 0px;
+        margin-right: 0px;
+      }
+      .buttonRot90 {
+        border: none;
+        color: brown;
+        padding: 5px;
+        display: inline-block;
+        font-size: 16px;
+        margin-top: 2px;
+        margin-bottom: 2px;
+        margin-left: 2px;
+        margin-right: 2px;
+        transform: rotate(90deg)
+      }
+      .buttonRot45 {
+        border-color: black;
+        border-width: 2px;
+        color: brown;
+        padding: 5px;
+        display: inline-block;
+        font-size: 16px;
+        margin: 4px 2px;
+        transform: rotate(45deg)
+      }
+      .findButton{
+        background-color: #c0af24;
+        color: white;
+        padding: 5px;
+        font-size:medium;
+        border-radius: 25px;
+      }
+      .row {
+        display: block;
+        width: 100%;
+        margin: 3%;
+      }
+      .header {
+        padding: 1%;
+        text-align: left;
+        font-size: 30px;
+        width: 100%;
+        margin: 0%;
+      }
+      .canvas {
+        margin: 5%;
+        background-color: white;
+        position: absolute;
+        display: inline-block;
+      }
+      .body{
+        margin: 0%;
+        border: none;
+        background-color: #f3ece1;
+      }
+      .midShell{
+        margin: 3%;
+      }
+    </style>
+    
+  </head>
+  <body class="body">
+    <div style="background-color: #292435; width: 100%;" class="header">
+      <img src="Logo-1.png", alt="North Carolina Victim's Assistance Network", style="scale:90%"></img>
+    </div>
+  <!--
+    <div id="devTools">
+    <p>Nc-Van Brick Finder</p>
+    <div id="brickName">Brick Name Here</div>
+    <p id="brickTab"></p>
+    <p id="brickYear"></p>
+    <p id="brickCount">Brick Count</p>
+    <p id="xy"></p> 
+    </div>
+   -->
+      <div class="midShell">
+          <label for="bname" style="font-size:large">Name:</label><br>
+          <input type="text" id="nameInput" /><br>
+          <button  class="findButton" type="button" id="findName" onclick="findBrick()" disabled>Find</button>
+          <div id="findResults">          
+          </div>
+          <div style="display:none">
+            <div id="findResultsTemplate" data-brick="" data-zone="">
+              <span></span>
+              <button type="button" class="findButton">Highlight</button>            
+            </div>
+          </div>
+      </div>
+      <div id="brickCanvas" class="canvas"></div>
+      
+    <script src="https://unpkg.com/konva@10/konva.min.js"></script>
+        <script>
+            const stage = new Konva.Stage({
+                container: 'brickCanvas',
+                width: 1000,
+                height: 500,
+                draggable: true
+            });
+            var globalBrickCount = 0;
+            var currentShape = null;
+            const layer = new Konva.Layer();
+            stage.add(layer);
+
+            const scaleBy = 1.01;
+
+            stage.on('wheel', (e) => {
+              // stop default scrolling
+              e.evt.preventDefault();
+
+              const oldScale = stage.scaleX();
+              const pointer = stage.getPointerPosition();
+
+              const mousePointTo = {
+                x: (pointer.x - stage.x()) / oldScale,
+                y: (pointer.y - stage.y()) / oldScale,
+              };
+
+              // how to scale? Zoom in? Or zoom out?
+              let direction = e.evt.deltaY > 0 ? 1 : -1;
+
+              // when we zoom on trackpad, e.evt.ctrlKey is true
+              // in that case lets revert direction
+              if (e.evt.ctrlKey) {
+                direction = -direction;
+              }
+
+              const newScale = direction > 0 ? oldScale * scaleBy : oldScale / scaleBy;
+
+              stage.scale({ x: newScale, y: newScale });
+
+              const newPos = {
+                x: pointer.x - mousePointTo.x * newScale,
+                y: pointer.y - mousePointTo.y * newScale,
+              };
+              stage.position(newPos);
+            });
+        </script>
+
+<script>
+      function brickPattern(rowNum, rowLeng, yStart, xStart){
+
+        for (var j = 0; j < rowNum; j++){
+            var ybase = yStart;
+            ybase = ybase+(35*j);
+            for (var i = 0; i < rowLeng; i++) { //row 1
+                var color = "lightblue";
+                var yheight = ybase;
+                var xheight = ((xStart) + (xStart*i));
+                rotation = 45;
+                if (i % 2 == 0) {
+                    color = "gray";
+                    rotation = 360 - 45;
+                    yheight = yheight +25;
+                    xheight = xheight - 18;
+                }
+                globalBrickCount++;
+                const rect = new Konva.Rect({
+                    x: xheight,
+                    y: yheight,
+                    width: 60,
+                    height: 25,
+                    fill: color,
+                    name: globalBrickCount+ 'brick',
+                    rotation: rotation,
+                    stroke: 'black'
+                })
+                
+                
+                layer.add(rect);
+            }
+          }
+      }
+
+      
+    
+      function brickStraight(rowLeng, yStart, xStart){
+        for (var i = 0; i < rowLeng; i++) {
+                var color = "lightblue";
+                var yheight = yStart;
+                if (i % 2 == 0) {
+                    color = "gray";
+                    //rotation = 360 - 45;
+                    //yheight = 4;
+                }
+                globalBrickCount++;
+                const rect = new Konva.Rect({
+                    x: ((50 + 5) * i) + xStart,
+                    y: yheight,
+                    width: 60,
+                    height: 25,
+                    fill: color,
+                    name: globalBrickCount + 'brick',
+                    stroke: 'black'
+                })
+                layer.add(rect);
+            }
+      }
+
+      function brickCustomAngle(rowLeng, angle, yStart, xStart)
+      {
+        var width = 60;
+        var height = 25;
+        var group = new Konva.Group({
+           x: 0,
+           y: 0,
+           rotation: angle,
+           offset: {
+            x: -width / 2,
+            y: -height / 2,
+           }
+        });
+          for (var i = 0; i < rowLeng; i++) {
+              var color = "lightblue";
+              var yheight = yStart;
+              var rotation = angle;
+              if (i % 2 == 0) {
+                  color = "gray";
+              }
+              globalBrickCount++;
+              const rect = new Konva.Rect({
+                  x: xStart + ((width) * i),
+                  y: yStart, //+ ((height) * i),
+                  width: width,
+                  height: height,
+                  fill: color,
+                  //rotation: rotation,
+                  name: 'brick' + globalBrickCount,
+                  stroke: 'black',
+                  offset: {
+                    x: width / 2,
+                    y: height / 2
+                  }
+              })
+              group.add(rect);
+              //layer.add(rect);
+          }     
+          layer.add(group);   
+      }
+
+      function brickAngle45(rowLeng, yStart, xStart){
+        for (var i = 0; i < rowLeng; i++) {
+                var color = "lightblue";
+                var yheight = yStart;
+                var rotation = 43;
+                if (i % 2 == 0) {
+                    color = "gray";
+                }
+                globalBrickCount++;
+                const rect = new Konva.Rect({
+                    x: xStart - ((43.55) * i),
+                    y: yStart - ((41) * i),
+                    width: 60,
+                    height: 25,
+                    fill: color,
+                    rotation: rotation,
+                    name: globalBrickCount + 'brick',
+                    stroke: 'black'
+                })
+                layer.add(rect);
+            }
+      }
+
+       function brickVertical(rowLeng, yStart, xStart){
+        for (var i = 0; i < rowLeng; i++) {
+                var color = "lightblue";
+                var yheight = yStart;
+                var rotation = 90;
+                if (i % 2 == 0) {
+                    color = "gray";
+                }
+                globalBrickCount++;
+                const rect = new Konva.Rect({
+                    x: xStart,
+                    y: ((50 + 5) * i) + yStart,
+                    width: 60,
+                    height: 25,
+                    fill: color,
+                    rotation: rotation,
+                    name: globalBrickCount + 'brick',
+                    stroke: 'black'
+                })
+                layer.add(rect);
+            }
+      }
+
+      function brickVertical2(rowLeng, yStart, xStart){
+        for (var i = 0; i < rowLeng; i++) {
+                var color = "lightblue";
+                var yheight = yStart;
+                var rotation = 90;
+                if (i % 2 == 0) {
+                    color = "gray";
+                }
+                globalBrickCount++;
+                const rect = new Konva.Rect({
+                    x: xStart,
+                    y: yStart - ((50 + 5) * i),
+                    width: 60,
+                    height: 25,
+                    fill: color,
+                    rotation: rotation,
+                    name: globalBrickCount + 'brick',
+                    stroke: 'black'
+                })
+                layer.add(rect);
+            }
+      }
+
+      function brickAngle315(rowLeng, yStart, xStart){
+        for (var i = 0; i < rowLeng; i++) {
+                var color = "lightblue";
+                var yheight = yStart;
+                var rotation = 313;
+                if (i % 2 == 0) {
+                    color = "gray";
+                }
+                globalBrickCount++;
+                const rect = new Konva.Rect({
+                    x: ((-41) * i) + xStart,
+                    y:  ((43.5) * i) + yStart,
+                    width: 60,
+                    height: 25,
+                    fill: color,
+                    rotation: rotation,
+                    name: globalBrickCount + 'brick',
+                    stroke: 'black'
+                })
+                layer.add(rect);
+            }
+      }
+
+      function brickAngle47(rowLeng, yStart, xStart){
+        for (var i = 0; i < rowLeng; i++) {
+                var color = "lightblue";
+                var yheight = yStart;
+                var rotation = 43;
+                if (i % 2 == 0) {
+                    color = "gray";
+                }
+                globalBrickCount++;
+                const rect = new Konva.Rect({
+                    x: ((-41) * i) + xStart,
+                    y:  ((43.5) * i) + yStart,
+                    width: 60,
+                    height: 25,
+                    fill: color,
+                    rotation: rotation,
+                    name: globalBrickCount + 'brick',
+                    stroke: 'black'
+                })
+                layer.add(rect);
+            }
+      }
+
+      function sidewalk(){
+                const rect = new Konva.Rect({
+                    x: -10500,
+                    y:  5680,
+                    width: 100000,
+                    height: 2500,
+                    fill: 'lightgray',
+                    name: 'sidewalk',
+                    stroke: 'black'
+                })
+                layer.add(rect);
+      }
+
+      function garden(){
+                const rect1 = new Konva.Rect({
+                    x: -3600,
+                    y:  4630,
+                    width: 5000,
+                    height: 1050,
+                    fill: '#64C96D'
+                })
+                layer.add(rect1);
+
+                const trig = new Konva.Line({
+                    points: [-170, 1110, -14, 1110, 4200, 5700, -170, 5700],
+                    fill: '#64C96D',
+                    closed: true
+                })
+                layer.add(trig);
+      }
+
+      function triBack(){
+        const trig = new Konva.Line({
+                    points: [-10, -4, 5076, 5627, -6197, 5632],
+                    fill: '#AC8053',
+                    closed: true
+                })
+                trig.moveToBottom();
+                layer.add(trig);
+      }
+
+      function brickSquareTest(){
+        const trig = new Konva.Line({
+                    points: [-851, 3920, -181, 3920, -162, 4603, -870, 4603],
+                    //fill: 'red',
+                    closed: true,
+                    name: 'zoneM'
+                })
+                
+                layer.add(trig);
+      }
+
+    </script> 
+
+        <script>
+          var bAngle = 47.7;
+          triBack();
+          garden();
+          sidewalk();
+          brickSquareTest();
+          brickCustomAngle(18, 90, 5043, 4575);//little a
+          brickCustomAngle(24, 90, 4633, 4205);//little b
+
+          //brickCustomAngle(24, 0, 4633, -5115);//little d
+          brickCustomAngle(33, 0, 5033, -5555);//little c
+          brickCustomAngle(69, 0, 3890, -4300);//little e
+          brickCustomAngle(61, 0, 3890, -4300);//little f
+          brickCustomAngle(33, 0, 1950, -2165);//little g
+          brickCustomAngle(27, 0, 1615, -1800);//little h
+
+          brickCustomAngle(23, 90, 3573, 3255);//little i ADJUST
+          brickCustomAngle(35, 90, 2773, 2519);//little J ADJUST
+          brickCustomAngle(41, 90, 2373, 2159);//little K ADJUST
+          brickCustomAngle(58, 90, 1240, 1120);//little L ADJUST
+          brickCustomAngle(64, 90, 853, 770);//little M ADJUST
+          
+          brickCustomAngle(10, 90, 3573, 5055);//little i ADJUST
+
+          brickCustomAngle(127, bAngle, 0, 0); //line B
+          brickCustomAngle(140, bAngle + 90.0, 0, 0); //line A
+          
+          brickCustomAngle(102, bAngle, 745, 835); //line d
+          brickCustomAngle(122, bAngle, 335, -15); //line N ADJUST
+          brickCustomAngle(17, 0, 5630, 4105); //line C
+          brickCustomAngle(3, 0, 1120, -160); //bridge
+          brickCustomAngle(59, 90, 160, 1120); //line e
+          brickCustomAngle(82, 0, 4625, -5100); // l bottom line
+          brickCustomAngle(44, 0, 5638, -6235);//line h
+        
+          
+
+          
+          //brickStraight(17, 155, 50); //line C
+          //brickAngle45(127, 105, 945); //line B
+          //brickAngle45(102, 105, 25); //line D
+          //brickStraight(3, -4040, -4535); //bridge between line e and d
+          //brickVertical(59, -4040, -4535)//line E
+          //brickStraight(57, -790, -7675);
+          //brickVertical2(18, 975, -9345)//little A
+         // brickVertical2(24, 975, -9050)//little b
+          //brickStraight(31, 290, -9605); //little c
+          //brickStraight(44, 1012, -10300); //line h
+          //brickAngle315(140,-5036, -4600);//line A
+          
+          //default position the stage
+          //so the whole map is visible
+          stage.position({x: 400, y: 0});
+          stage.scale({x: 0.06, y: 0.06});
+          
+
+            const text = new Konva.Text({
+              x: 10,
+              y: 10,
+              fontFamily: 'Calibri',
+              fontSize:24,
+              text: '',
+              fill: 'black'
+            });
+            layer.add(text);
+            // layer.on('click', function (evt) {
+            //     if (currentShape != null) {
+            //         currentShape.stroke('black');
+            //     }
+            //     const shape = evt.target;
+            //     var brickName = shape.name();
+            //     shape.stroke('red');
+            //     currentShape = shape;
+            //     //alert('Foo');
+            //     displayTab(brickName);
+            //     document.getElementById("brickName").textContent = "Clicked " + brickName;
+            // });
+            document.getElementById('brickCanvas').addEventListener("mousemove", function() {
+              const pos = stage.getPointerPosition();
+              const rPos = stage.getRelativePointerPosition();
+              if (pos && rPos) {
+                document.getElementById("xy").textContent = 'X: ' + pos.x + ' Y: ' + pos.y + ' RX: ' + rPos.x + ' RY: ' + rPos.y; 
+              }
+            });
+            // document.getElementById("highlightBrick").addEventListener("click", function () {
+            //     var brick13 = layer.findOne(".brick1");
+            //     if (currentShape != null) {
+            //         currentShape.stroke('black');
+            //     }
+            //     brick13.stroke('orange');
+            //     currentShape = brick13;
+            // });
+        </script>
+
+    
+    <script>
+      
+      var brickData = [];
+      //const names = ["Test", "Colt", "Liam", "Lester", "Jeff"];
+      //const yearsEngr = ["0000", "2002-2005", "2006-2020", "2024-2026", "1998-2020"];
+//       function displayTab(brickDesc) { //call Brick info from id
+//         var brickNum = Number.parseInt(brickDesc);
+//         console.log(brickData);
+// //        document.getElementById("brickTab").innerHTML = names[brickNum];
+// //        document.getElementById("brickYear").innerHTML = yearsEngr[brickNum];
+//         if(brickData[brickNum] != null){
+//           document.getElementById("brickTab").innerHTML = brickData[brickNum][0];
+//           document.getElementById("brickYear").innerHTML = brickData[brickNum][1];
+//           document.getElementById("brickCount").innerHTML = globalBrickCount;
+//         } else {
+//           document.getElementById("brickTab").innerHTML = "Empty!";
+//           document.getElementById("brickYear").innerHTML = "Empty!";
+//           document.getElementById("brickCount").innerHTML = globalBrickCount;
+//         }
+    // }
+
+      function brickZoom(brickX, brickY){
+        var currentScale = stage.scaleX();
+        stage.position({x: (brickX * -1 * currentScale) + 500, y: (brickY * -1 * currentScale) + 250}); //konvaJs is in 1000 x 500 pixel window, so half of each
+        //  const oldScale = stage.scaleX();
+        //  const brickPointTo = {
+        //         x: (brickX) / oldScale,
+        //         y: (brickY) / oldScale,
+        //       };
+
+        //       // how to scale? Zoom in? Or zoom out?
+        //       let direction = 1;
+
+        //       const newScale = direction > 0 ? oldScale * scaleBy : oldScale / scaleBy;
+
+        //       stage.scale({ x: newScale, y: newScale });
+
+             /* const newPos = {
+                x: brickX * newScale,
+                y: brickY * newScale,
+              };
+              stage.position(newPos);*/
+              
+      }
+
+       var highlightedShape = "";
+       var oldFill = "";
+       document.getElementById("findResults").addEventListener("click", (element) => {
+        var target = element.target;
+        var brick = target.parentNode.dataset.brick;
+        var zone = target.parentNode.dataset.zone;
+        if (highlightedShape) {
+          highlightedShape.fill(oldFill);
+          highlightedShape.scaleX(1);
+          highlightedShape.scaleY(1);
+        }
+        if (brick !== "none") {
+          var foundBrick = layer.findOne(".brick" + brick);
+          if (foundBrick) {
+            highlightedShape = foundBrick;
+            oldFill = foundBrick.fill();
+            foundBrick.fill("yellow");
+            foundBrickX = foundBrick.attrs.x;
+            var foundBrickPos = foundBrick.getAbsolutePosition(stage);
+            alert ("brick Pos " + JSON.stringify(foundBrickPos));
+            brickZoom(foundBrickPos.x, foundBrickPos.y);
+            //foundBrick.scaleX(5);
+            //foundBrick.scaleY(5);
+          }
+          //alert("highlight brick" + brick);          
+        } else if (zone !== "none") {
+          var foundZone = layer.findOne(".zone" + zone);
+          if (foundZone) {
+            highlightedShape = foundZone;
+            oldFill = foundZone.fill();
+            foundZone.fill("yellow");
+            
+          }
+          //alert("highlight zone" + zone);
+        }
+
+       });
+       function findBrick()
+       {
+        var nameToFind = document.getElementById("nameInput").value;
+        nameToFindLowerCase = nameToFind.toLowerCase();
+//        alert(JSON.stringify(brickData));
+        var matchedBricks = brickData.filter((row) => {
+          return row.personNameLowerCase.includes(nameToFindLowerCase);
+        });
+        //alert(JSON.stringify(matchedBricks));
+        var resultList = document.getElementById("findResults");
+        resultList.textContent = ""; //remove all children fast
+        matchedBricks.forEach((row) => {
+          var findTemplate = document.getElementById("findResultsTemplate");
+          findTemplate.childNodes[0].textContent = row.personName;
+          var newNode = findTemplate.cloneNode(true);
+          newNode.removeAttribute("id");
+          newNode.dataset.brick = row.brick;
+          newNode.dataset.zone = row.zone;
+          //var resultItem = document.createElement("div");
+          //resultItem.textContent = row.personName;
+          resultList.appendChild(newNode);
+        })
+       }
+    </script>
+
+    <script type="module">
+      import { parse } from '/sunflower-studios/src/vans/vanialles-csv.min.js' 
+      var promise = fetch("/sunflower-studios/src/vans/brick-data.csv");
+      promise.then(function(response) { //fetch CSV data
+        if (response.ok) {
+          response.text().then(function (textData) {
+            var parsedCsv = parse(textData);
+            console.log(textData);
+            console.log(parsedCsv);
+            //brickData = parsedCsv;
+
+            brickData = parsedCsv.slice(1).map((row, index) => {
+              var item = {};
+              item.personName = row[0];
+              item.years = row[1];
+              item.zone = row[2] || "none";
+              item.personNameLowerCase = item.personName.toLowerCase();
+              if (item.zone === "none") {
+                item.brick = index;
+              }
+              else {
+                item.brick = "none";
+              }
+              return item;
+            });
+            document.getElementById("findName").removeAttribute("disabled");
+          })
+        }
+        else {
+          alert('Failed to download csv');
+        }
+      })
+    </script>
+
+  
+  </body>
+  
+</html>
