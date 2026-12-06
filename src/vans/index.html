@@ -76,7 +76,7 @@
   </head>
   <body class="body">
     <div style="background-color: #292435; width: 100%;" class="header">
-      <img src="Logo-1.png", alt="North Carolina Victim's Assistance Network", style="scale:90%"></img>
+      <img src="/vans/Logo-1.png", alt="North Carolina Victim's Assistance Network", style="scale:90%"></img>
     </div>
   <!--
     <div id="devTools">
@@ -624,8 +624,8 @@
     </script>
 
     <script type="module">
-      import { parse } from '/sunflower-studios/src/vans/vanialles-csv.min.js' 
-      var promise = fetch("/sunflower-studios/src/vans/brick-data.csv");
+      import { parse } from '/vans/vanialles-csv.min.js' 
+      var promise = fetch("/vans/brick-data.csv");
       promise.then(function(response) { //fetch CSV data
         if (response.ok) {
           response.text().then(function (textData) {
